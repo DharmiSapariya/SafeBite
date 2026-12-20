@@ -1,11 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="auth.js"></script>
+<script>
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest('#signout-link');
+    if (!link) return;
+    e.preventDefault();
+    try { localStorage.clear(); sessionStorage.clear(); } catch (err) {}
+    window.location.href = 'login.html';
+  });
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>SafeBite — Craving Search</title>
+<script>if(!localStorage.getItem('safebite_token')) location.replace('login.html');</script>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="app.css">
 
@@ -17,7 +31,7 @@
 
 .craving-page{
   background:var(--cream);
-  overflow:hidden;
+  overflow-x:hidden;
 }
 
 .craving-main{
@@ -842,6 +856,7 @@
 }
 
 </style>
+  <link rel="stylesheet" href="app-refinements.css?v=1">
 </head>
 
 
@@ -859,90 +874,19 @@
      NAVIGATION
 ========================================================= -->
 
+<!-- ============ NAVBAR (shared site-wide nav) ============ -->
 <nav class="navbar" id="navbar">
-
   <div class="nav-inner">
-
-    <a
-      href="index.html"
-      class="nav-logo">
-      SAFEBITE<span class="nav-logo-dot">.</span>
-    </a>
-
-
+    <a href="index.html" class="nav-logo">SAFEBITE<span class="nav-logo-dot">.</span></a>
     <ul class="nav-links">
-
-      <li class="nav-item">
-
-        <a href="dashboard.html">
-
-          <span class="nav-frame">
-            <img
-              src="assets/appy/static/sit.png"
-              alt="">
-          </span>
-
-          Dashboard
-
-        </a>
-
-      </li>
-
-
-      <li class="nav-item">
-
-        <a href="scan.html">
-
-          <span class="nav-frame">
-            <img
-              src="assets/appy/static/read.png"
-              alt="">
-          </span>
-
-          Scan
-
-        </a>
-
-      </li>
-
-
-      <li class="nav-item">
-
-        <a href="craving-search.html">
-
-          <span class="nav-frame">
-            <img
-              src="assets/appy/static/drinkwalk.png"
-              alt="">
-          </span>
-
-          Craving Search
-
-        </a>
-
-      </li>
-
-
-      <li class="nav-item">
-
-        <a href="history.html">
-
-          <span class="nav-frame">
-            <img
-              src="assets/appy/static/think.png"
-              alt="">
-          </span>
-
-          History
-
-        </a>
-
-      </li>
-
+      <li class="nav-item"><a href="dashboard.html"><span class="nav-frame"><img src="assets/appy/static/sit.png" alt=""></span>Dashboard</a></li>
+      <li class="nav-item"><a href="scan.html"><span class="nav-frame"><img src="assets/appy/static/read.png" alt=""></span>Scan</a></li>
+      <li class="nav-item"><a href="craving-search.html"><span class="nav-frame"><img src="assets/appy/static/drinkwalk.png" alt=""></span>Craving Search</a></li>
+      <li class="nav-item"><a href="history.html"><span class="nav-frame"><img src="assets/appy/static/think.png" alt=""></span>History</a></li>
+      <li class="nav-item"><a href="settings.html"><span class="nav-frame"><img src="assets/appy/static/meditate.png" alt=""></span>Settings</a></li>
+      <li class="nav-item"><a href="#" id="signout-link"><span class="nav-frame"><img src="assets/appy/static/eat.png" alt=""></span>Sign out</a></li>
     </ul>
-
   </div>
-
 </nav>
 
 
@@ -973,7 +917,7 @@
       <span>ARE YOU</span>
 
       <span class="yellow">
-        CRAVING<span>.</span>
+        CRAVING<span></span>
       </span>
 
     </h1>
@@ -1043,7 +987,6 @@
           class="craving-input"
           placeholder="something crunchy, salty and cheesy"
           autocomplete="off"
-          autofocus
         >
 
 
@@ -1051,7 +994,7 @@
           type="submit"
           class="craving-submit">
 
-          FIND SWAPS →
+          FIND SWAP
 
         </button>
 
@@ -1435,6 +1378,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
 <script src="script.js"></script>
+<script src="appy-sprites.js"></script>
 
 <script src="base-script.js"></script>
 
@@ -1721,6 +1665,8 @@ document.addEventListener(
 );
 
 </script>
+
+<script src="craving-helper.js"></script>
 
 </body>
 </html>

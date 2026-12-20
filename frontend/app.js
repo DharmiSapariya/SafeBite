@@ -8,7 +8,9 @@
 // =========================================================
 
 // Change this if your backend runs somewhere other than localhost:8000.
-const API_BASE = 'http://localhost:8000';
+const API_BASE = window.location.hostname.endsWith('.app.github.dev')
+  ? window.location.origin.replace(/-\d+\.app\.github\.dev$/, '-8000.app.github.dev')
+  : 'http://localhost:8000';
 
 // ---------------------------------------------------------
 // DASHBOARD — recent scans strip (from /api/scans) + nudge dismiss
@@ -202,9 +204,9 @@ const API_BASE = 'http://localhost:8000';
 
   function renderVerdict(scan){
     const spriteByVerdict = {
-      safe: 'assets/appy/sprite-eat.png',
-      flagged: 'assets/appy/sprite-dirty.png',
-      unclear: 'assets/appy/sprite-meditate.png'
+      safe: 'assets/appy/static/eat.png',
+      flagged: 'assets/appy/static/dirty.png',
+      unclear: 'assets/appy/static/meditate.png'
     };
     const labelByVerdict = { safe: 'SAFE', flagged: 'FLAGGED', unclear: 'UNCLEAR' };
     const copyByVerdict = {
@@ -213,8 +215,9 @@ const API_BASE = 'http://localhost:8000';
       unclear: "Couldn't fully confirm this one — some ingredients need a closer look."
     };
 
-    document.getElementById('verdict-result-sprite').style.backgroundImage =
-      `url('${spriteByVerdict[scan.verdict]}')`;
+    const verdictSprite = document.getElementById('verdict-result-sprite');
+    verdictSprite.style.backgroundImage = `url('${spriteByVerdict[scan.verdict]}')`;
+    if (window.AppySprites) AppySprites.scan(verdictSprite);   // start the sprite animation
     document.getElementById('verdict-badge').textContent = labelByVerdict[scan.verdict];
     document.getElementById('verdict-badge').className = `verdict-badge-lg verdict-badge-lg--${scan.verdict}`;
     document.getElementById('verdict-product-name').textContent = scan.productName;
@@ -295,53 +298,5 @@ const API_BASE = 'http://localhost:8000';
           <h2 class="app-heading">Ingredient not found</h2>
           <p class="app-subheading">Couldn't load detail for this one — is the backend running on ${API_BASE}?</p>
         </div>`;
-    });
-})();
-// ---------------------------------------------------------
-// SWAPS PAGE — render ranked swaps for ?scanId= from the
-// real backend (/api/scans/{id} for context, /api/swaps/{id}
-// for the ranked results).
-// ---------------------------------------------------------
-(function(){
-  const root = document.getElementById('swaps-root');
-  if (!root) return;
-
-  const params = new URLSearchParams(window.location.search);
-  const scanId = params.get('scanId');
-  const backLink = document.getElementById('swaps-back-link');
-  const contextEl = document.getElementById('swaps-context');
-
-  if (!scanId){
-    contextEl.textContent = 'No scan selected.';
-    root.innerHTML = '<p class="swap-empty">Go back and scan something flagged first. <a href="dashboard.html">Dashboard</a>.</p>';
-    return;
-  }
-
-  if (backLink) backLink.href = `verdict.html?scanId=${encodeURIComponent(scanId)}`;
-
-  fetch(`${API_BASE}/api/scans/${scanId}`)
-    .then(r => { if (!r.ok) throw new Error(`Scan not found: ${r.status}`); return r.json(); })
-    .then(scan => {
-      contextEl.textContent = `Because "${scan.productName}" was flagged`;
-      return fetch(`${API_BASE}/api/swaps/${scanId}`);
-    })
-    .then(r => { if (!r.ok) throw new Error(`Swaps request failed: ${r.status}`); return r.json(); })
-    .then(data => {
-      if (!data.results.length){
-        root.innerHTML = '<p class="swap-empty">No ranked swaps found for this one yet.</p>';
-        return;
-      }
-      root.innerHTML = `<div class="swap-grid">${data.results.map(s => `
-        <div class="swap-result-card">
-          <span class="swap-macro-delta">${s.macroDelta}</span>
-          <h3>${s.name}</h3>
-          <div class="swap-tags">${s.tags.map(t => `<span class="swap-tag">${t}</span>`).join('')}</div>
-          <p class="swap-why">${s.why}</p>
-        </div>
-      `).join('')}</div>`;
-    })
-    .catch(err => {
-      console.error('Failed to load swaps:', err);
-      root.innerHTML = `<p class="swap-empty">Couldn't reach the backend — is it running on ${API_BASE}?</p>`;
     });
 })();

@@ -1,7 +1,16 @@
 /* =========================================================
    CUSTOM BEE CURSOR + DRIPPING HONEY TRAIL
    ========================================================= */
+:where(:root){
+  --ink:#141414; --cream:#FCF6E8; --yellow:#F2DB66; --red:#BD3647; --green:#A2BF8A;
+  --purple:#6B66A6; --plum:#816AA8; --slate:#3F3D5C; --black: #000000;
+  --border:2px solid var(--ink); --border-thick:3px solid var(--ink);
+  --shadow-sm:4px 4px 0 var(--ink); --shadow-md:6px 6px 0 var(--ink); --shadow-lg:10px 10px 0 var(--ink);
+  --display:'Bungee','Impact',sans-serif; --display-heading:'Bungee','Impact',sans-serif; --body:'Space Mono',ui-monospace,monospace;
+  --footer-ink:#141414; --footer-cream:#FCF6E8; --ease-bounce:cubic-bezier(.34,1.56,.64,1);
 
+}
+html, body, *, *::before, *::after { cursor: none !important; }
 #trail-canvas{
   position:fixed; inset:0; width:100vw; height:100vh;
   pointer-events:none; z-index:9998;
@@ -21,7 +30,7 @@
   background-position:center;
 
   pointer-events:none;
-  z-index:9999;
+  z-index:99999;
 
   transform:translate(-50%,-50%);
 
@@ -43,7 +52,7 @@
 .navbar{
   position:fixed;
 
-  top:18px;
+  top:0px;
   left:50%;
 
   transform:translateX(-50%);
@@ -654,20 +663,23 @@
   pointer-events:auto;
 }
 
-.verdict-panel-sprite{
-  width:150px;
-  height:150px;
+.verdict-panel-sprite {
+  /* Keep a reasonable uniform size */
+  width: 180px;
+  height: 180px;
 
-  background-size:500% 500%;
+  /* Force the background grid to respect a 5x5 layout cleanly */
+  background-size: 500% 500%;
+  background-repeat: no-repeat;
+  background-position: center; /* Centers the current frame */
 
-  margin-bottom:.4rem;
-
-  border-radius:0;
-
-  background-color:transparent;
-
-  border:none;
+  margin-bottom: .4rem;
+  border-radius: 0;
+  background-color: transparent;
+  border: none;
 }
+
+
 
 .verdict-panel img{
   width:150px;
@@ -1357,7 +1369,9 @@ img.img-fallback{
     display:none !important;
   }
 }
-
+@media (hover:hover) and (pointer:fine){
+  html, body, *, *::before, *::after { cursor: none !important; }
+}
 
 /* =========================================================
    RESPONSIVE — NAVBAR
@@ -1578,30 +1592,6 @@ img.img-fallback{
    make General Sans appear on headings.
    ========================================================= */
 
-body{
-  font-family:'General Sans', sans-serif;
-  font-weight:400;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.hero-title,
-.hero-bg-outline,
-.section-title,
-.kinetic-row,
-.nav-logo,
-.brutal-btn,
-.gooey-btn,
-.hiw-slide-num{
-  font-family:'Cabinet Grotesk', sans-serif;
-  font-weight:800;
-  text-transform:uppercase;
-}
-
 
 /* =========================================================
    SAFETY / PAGE VISIBILITY FIX
@@ -1758,3 +1748,23 @@ h6,
   opacity:0.5;
   pointer-events:none;
 }
+
+
+/* =========================================================
+   FALLING HEADINGS — letter wrappers must survive any page
+   rule like ".some-title span{display:block}", which would stack
+   every letter on its own line. Loaded by every page (pages.css
+   is not), so it lives here.
+   ========================================================= */
+.split-title .split-letter,
+.split-title .split-word-wrap{
+  display:inline-block !important;
+  position:static !important;
+  float:none !important;
+  width:auto !important;
+  height:auto !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+.split-title .split-word-wrap{ white-space:nowrap; }
+.split-title .split-letter{ will-change:transform, opacity; }

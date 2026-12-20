@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SafeBite — Results</title>
-
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pages.css">
 
@@ -89,7 +91,7 @@
 
 .results-hero-title .title-line {
   display: block;
-  overflow: hidden;
+  overflow: visible; /* letters fall in from above — must not clip */
 }
 
 .results-hero-title .accent {
@@ -681,7 +683,7 @@
 </style>
 </head>
 
-<body class="results-page">
+<body class="results-page color-wash">
 
 <!-- =========================================================
      CURSOR
@@ -691,61 +693,16 @@
 <div class="custom-appy-cursor" id="appy-cursor" aria-hidden="true"></div>
 
 
-<!-- =========================================================
-     SHARED NAVBAR
-     ========================================================= -->
-
+<!-- ============ NAVBAR (shared site-wide nav) ============ -->
 <nav class="navbar" id="navbar">
   <div class="nav-inner">
-    <a href="index.html" class="nav-logo">
-      SAFEBITE<span class="nav-logo-dot">.</span>
-    </a>
-
+    <a href="index.html" class="nav-logo">SAFEBITE<span class="nav-logo-dot">.</span></a>
     <ul class="nav-links">
-      <li class="nav-item">
-        <a href="index.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/eat.png" alt="">
-          </span>
-          Home
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a href="how-it-works.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/read.png" alt="">
-          </span>
-          How It Works
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a href="architecture.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/think.png" alt="">
-          </span>
-          How It Thinks
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a href="results.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/sit.png" alt="">
-          </span>
-          Results
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a href="about.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/meditate.png" alt="">
-          </span>
-          About
-        </a>
-      </li>
+      <li class="nav-item"><a href="index.html"><span class="nav-frame"><img src="assets/appy/static/eat.png" alt=""></span>Home</a></li>
+      <li class="nav-item"><a href="how-it-works.html"><span class="nav-frame"><img src="assets/appy/static/read.png" alt=""></span>How It Works</a></li>
+      <li class="nav-item"><a href="architecture.html"><span class="nav-frame"><img src="assets/appy/static/think.png" alt=""></span>How It Thinks</a></li>
+      <li class="nav-item"><a href="results.html" class="is-active"><span class="nav-frame"><img src="assets/appy/static/sit.png" alt=""></span>Results</a></li>
+      <li class="nav-item"><a href="about.html"><span class="nav-frame"><img src="assets/appy/static/meditate.png" alt=""></span>About</a></li>
     </ul>
   </div>
 </nav>
@@ -765,7 +722,7 @@
         DOES IT WORK?
       </p>
 
-      <h1 class="results-hero-title split-title">
+      <h1 class="results-hero-title split-title split-letters">
         <span class="title-line">THE</span>
         <span class="title-line">NUMBERS,</span>
         <span class="title-line">
@@ -1444,6 +1401,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
 
 <script src="script.js"></script>
+<script src="appy-sprites.js"></script>
 <script src="base-script.js"></script>
 
 
@@ -1467,13 +1425,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ".results-hero-title .title-line"
   );
 
-  gsap.from(titleLines, {
-    yPercent: 110,
-    opacity: 0,
-    duration: 1.1,
-    stagger: 0.12,
-    ease: "power4.out"
-  });
+  /* hero title now falls in via script.js (.split-title) */
 
 
   gsap.from(".results-hero-kicker", {
@@ -1520,23 +1472,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (typeof ScrollTrigger !== "undefined") {
 
-    gsap.utils.toArray(".results-heading").forEach((heading) => {
-
-      gsap.from(heading, {
-        y: 70,
-        opacity: 0,
-        duration: 1,
-        ease: "power4.out",
-
-        scrollTrigger: {
-          trigger: heading,
-          start: "top 82%",
-          once: true
-        }
-
-      });
-
-    });
+    /* .results-heading now falls in via script.js (.split-title) */
 
 
     /* ---------- BIG CARDS ---------- */

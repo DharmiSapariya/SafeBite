@@ -6,12 +6,21 @@
 <meta name="theme-color" content="#6B66A6">
 
 <title>SafeBite — Know What You Eat</title>
+<script>if(localStorage.getItem('safebite_token')) location.replace('dashboard.html');</script>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
 <link rel="stylesheet" href="style.css">
-
+<link rel="stylesheet" href="pages.css">
 <style>
 
+
+body.index-page .verdict-panel-sprite,
+body.index-page .swap-success-sprite{
+  background-color:transparent;
+}
 /* =========================================================
    SAFEBITE INDEX — INTERACTIVE EXPERIENCE
    ========================================================= */
@@ -26,14 +35,14 @@
   --sb-plum:#816AA8;
   --sb-black:#141414;
 
-  --sb-display:'Cabinet Grotesk',sans-serif;
-  --sb-body:'General Sans',sans-serif;
+  --sb-display:'Bungee','Impact',sans-serif;
+  --sb-body:'Space Mono',ui-monospace,monospace;
 }
 
 /* =========================================================
    BASE
    ========================================================= */
-
+html, body, *, *::before, *::after { cursor: none !important; }
 html{
   scroll-behavior:smooth;
 }
@@ -57,7 +66,7 @@ body.index-page h2,
 body.index-page h3,
 body.index-page h4{
   font-family:var(--sb-display);
-  font-weight:800;
+  font-weight:400;
 }
 
 body.index-page a{
@@ -92,9 +101,6 @@ body.index-page .navbar{
   z-index:9000;
 }
 
-body.index-page .navbar.sb-nav-hidden{
-  transform:translateY(-110%);
-}
 
 body.index-page .navbar.sb-nav-scrolled{
   box-shadow:6px 6px 0 var(--sb-black);
@@ -156,7 +162,7 @@ body.index-page .nav-item a:hover .nav-frame{
   left:-1rem;
   bottom:5rem;
   color:var(--sb-cream);
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   letter-spacing:.12em;
   transform:rotate(-90deg);
@@ -190,7 +196,7 @@ body.index-page .nav-item a:hover .nav-frame{
   background:var(--sb-cream);
   border:3px solid var(--sb-black);
   box-shadow:6px 6px 0 var(--sb-black);
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   letter-spacing:.08em;
 }
@@ -286,7 +292,7 @@ body.index-page .nav-item a:hover .nav-frame{
 
 .sb-small-link{
   color:var(--sb-cream);
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   text-transform:uppercase;
   text-underline-offset:5px;
@@ -325,7 +331,7 @@ body.index-page .nav-item a:hover .nav-frame{
   justify-content:space-between;
   border-bottom:3px solid var(--sb-black);
   padding-bottom:12px;
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:9px;
 }
 
@@ -398,7 +404,7 @@ body.index-page .nav-item a:hover .nav-frame{
   background:var(--sb-cream);
   border:3px solid var(--sb-black);
   box-shadow:6px 6px 0 var(--sb-black);
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   line-height:1.15;
   transform:rotate(-5deg);
@@ -467,7 +473,7 @@ body.index-page .nav-item a:hover .nav-frame{
   top:8vh;
   left:3vw;
   color:var(--sb-cream);
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   letter-spacing:.1em;
 }
@@ -499,8 +505,8 @@ body.index-page .nav-item a:hover .nav-frame{
 .sb-kinetic-centre{
   position:absolute;
   left:50%;
-  top:50%;
-  width:clamp(100px,14vw,190px);
+  top:70%;
+  width:clamp(600px,100vw,720px);
   transform:translate(-50%,-50%);
   filter:drop-shadow(7px 7px 0 var(--sb-black));
   pointer-events:none;
@@ -531,7 +537,7 @@ body.index-page .nav-item a:hover .nav-frame{
 
 .sb-micro{
   margin:0 0 14px;
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   letter-spacing:.1em;
   text-transform:uppercase;
@@ -584,7 +590,7 @@ body.index-page .nav-item a:hover .nav-frame{
 }
 
 .sb-entry-num{
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   letter-spacing:.08em;
   position:relative;
@@ -614,7 +620,7 @@ body.index-page .nav-item a:hover .nav-frame{
   width:48%;
   max-width:340px;
   right:5%;
-  top:20%;
+  top:5%;
   mix-blend-mode:multiply;
   transform:rotate(5deg);
   transition:transform .5s cubic-bezier(.2,.8,.2,1);
@@ -720,7 +726,7 @@ body.index-page .nav-item a:hover .nav-frame{
 }
 
 .sb-stack-index{
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
 }
 
@@ -763,7 +769,7 @@ body.index-page .nav-item a:hover .nav-frame{
 
 .sb-pipeline{
   position:relative;
-  min-height:170vh;
+  min-height:130vh;
   background:var(--sb-cream);
   overflow:hidden;
 }
@@ -812,7 +818,7 @@ body.index-page .nav-item a:hover .nav-frame{
   max-width:450px;
   margin:3rem auto 0;
   text-align:center;
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:11px;
   line-height:1.2;
 }
@@ -917,7 +923,7 @@ body.index-page .verdict-panel h3{
   margin-top:20px;
   padding:7px 10px;
   border:2px solid var(--sb-black);
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:9px;
   background:var(--sb-yellow);
 }
@@ -971,7 +977,7 @@ body.index-page .verdict-panel h3{
 .sb-swipe-card:nth-child(5){background:#F8C1BA}
 
 .sb-swipe-number{
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
 }
 
@@ -1005,7 +1011,7 @@ body.index-page .verdict-panel h3{
 .sb-swipe-hint{
   text-align:center;
   margin:2rem 0 0;
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   letter-spacing:.1em;
 }
@@ -1089,7 +1095,7 @@ body.index-page .verdict-panel h3{
   background:var(--sb-cream);
   border:2px solid var(--sb-black);
   padding:6px 8px;
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:9px;
 }
 
@@ -1140,7 +1146,7 @@ body.index-page .verdict-panel h3{
 
 .sb-final p{
   color:var(--sb-cream);
-  font-family:monospace;
+  font-family:var(--sb-body);
   font-size:10px;
   letter-spacing:.1em;
 }
@@ -1389,10 +1395,18 @@ body.index-page .verdict-panel h3{
   }
 }
 
+.sb-verdict-grid{align-items:flex-start}
+.sb-verdict-right{flex:0 0 min(520px,100%)!important}
+body.index-page .verdict-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%}
+body.index-page .gooey-btn{width:100%;margin:0}
+body.index-page .verdict-stage{width:100%;min-height:440px}
+.sb-stack-shell{height:80vh!important}
+.sb-stack-card{position:absolute!important;top:0!important;left:0;right:0;margin:0 auto!important;height:min(70vh,600px)}
+.sb-stack-card + .sb-stack-card{margin-top:0!important}
 </style>
 </head>
 
-<body class="index-page">
+<body class="index-page color-wash">
 
 <!-- =======================================================
      SCROLL PROGRESS
@@ -1407,69 +1421,18 @@ body.index-page .verdict-panel h3{
 <canvas id="trail-canvas" aria-hidden="true"></canvas>
 <div class="custom-appy-cursor" id="appy-cursor" aria-hidden="true"></div>
 
-<!-- =======================================================
-     NAVBAR
-     ======================================================= -->
-
+<!-- ============ NAVBAR (shared site-wide nav) ============ -->
 <nav class="navbar" id="navbar">
-
   <div class="nav-inner">
-
-    <a href="index.html" class="nav-logo">
-      SAFEBITE<span class="nav-logo-dot">.</span>
-    </a>
-
+    <a href="index.html" class="nav-logo">SAFEBITE<span class="nav-logo-dot">.</span></a>
     <ul class="nav-links">
-
-      <li class="nav-item">
-        <a href="index.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/eat.png" alt="">
-          </span>
-          Home
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a href="how-it-works.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/read.png" alt="">
-          </span>
-          How It Works
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a href="architecture.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/think.png" alt="">
-          </span>
-          How It Thinks
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a href="results.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/sit.png" alt="">
-          </span>
-          Results
-        </a>
-      </li>
-
-      <li class="nav-item">
-        <a href="about.html">
-          <span class="nav-frame">
-            <img src="assets/appy/static/meditate.png" alt="">
-          </span>
-          About
-        </a>
-      </li>
-
+      <li class="nav-item"><a href="index.html" class="is-active"><span class="nav-frame"><img src="assets/appy/static/eat.png" alt=""></span>Home</a></li>
+      <li class="nav-item"><a href="how-it-works.html"><span class="nav-frame"><img src="assets/appy/static/read.png" alt=""></span>How It Works</a></li>
+      <li class="nav-item"><a href="architecture.html"><span class="nav-frame"><img src="assets/appy/static/think.png" alt=""></span>How It Thinks</a></li>
+      <li class="nav-item"><a href="results.html"><span class="nav-frame"><img src="assets/appy/static/sit.png" alt=""></span>Results</a></li>
+      <li class="nav-item"><a href="about.html"><span class="nav-frame"><img src="assets/appy/static/meditate.png" alt=""></span>About</a></li>
     </ul>
-
   </div>
-
 </nav>
 
 
@@ -1642,13 +1605,14 @@ body.index-page .verdict-panel h3{
     </div>
 
 
-    <img
-      class="sb-kinetic-centre"
-      src="assets/appy/static/read.png"
-      alt="Appy reading"
-    >
+    
 
   </div>
+  <img
+      class="sb-kinetic-centre"
+      src="assets/appy/static/eat.png"
+      alt="Appy reading"
+    >
 
 </section>
 
@@ -1691,7 +1655,7 @@ body.index-page .verdict-panel h3{
 
       <img
         class="sb-entry-image"
-        src="assets/illustrations/coffee.jpeg"
+        src="assets/illustrations/coffee.png"
         alt="Hand-drawn coffee and croissant illustration"
       >
 
@@ -1724,7 +1688,7 @@ body.index-page .verdict-panel h3{
 
       <img
         class="sb-entry-image"
-        src="assets/illustrations/picnic.jpeg"
+        src="assets/illustrations/picnic.png"
         alt="Hand-drawn food illustration"
       >
 
@@ -1760,28 +1724,21 @@ body.index-page .verdict-panel h3{
   data-color="#6B66A6"
 >
 
-  <div class="sb-stack-intro">
-
-    <div class="sb-reveal">
-
-      <p class="sb-micro">
-        03 / THE FLOW
-      </p>
-
-      <h2 class="sb-big-heading">
-        FROM<br>PHOTO<br>TO ANSWER.
-      </h2>
-
-    </div>
+  
+<div class="sb-stack-intro">
+  <div class="sb-stack-title">
+    <p class="sb-micro">03 / THE FLOW</p>
+    <h2 class="sb-big-heading">
+      FROM<br>PHOTO<br>TO ANSWER.
+    </h2>
+  </div>
 
     <p class="sb-reveal">
       Scroll through the actual SafeBite pipeline.
       Each layer stays visible while the next stage arrives.
       Nothing important gets hidden behind a black box.
     </p>
-
   </div>
-
 
   <div
     class="sb-stack-shell"
@@ -1798,7 +1755,7 @@ body.index-page .verdict-panel h3{
         </span>
 
         <h3 class="sb-stack-title">
-          FIND<br>THE<br>PANEL.
+          FIND<br>THE<br>PANEL
         </h3>
 
         <p>
@@ -1812,7 +1769,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-stack-image"
-          src="assets/illustrations/dinner.jpeg"
+          src="assets/illustrations/dinner.png"
           alt="Hand-drawn dinner table illustration"
         >
 
@@ -1830,7 +1787,7 @@ body.index-page .verdict-panel h3{
         </span>
 
         <h3 class="sb-stack-title">
-          TURN<br>PIXELS<br>INTO WORDS.
+          TURN<br>PIXEL<br>INTO WORDS
         </h3>
 
         <p>
@@ -1844,7 +1801,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-stack-image"
-          src="assets/illustrations/chez-marianne.jpeg"
+          src="assets/illustrations/chez-marianne.png"
           alt="Hand-drawn storefront illustration"
         >
 
@@ -1862,7 +1819,7 @@ body.index-page .verdict-panel h3{
         </span>
 
         <h3 class="sb-stack-title">
-          CHECK<br>THE<br>RISK.
+          CHECK<br>THE<br>RISK
         </h3>
 
         <p>
@@ -1876,7 +1833,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-stack-image"
-          src="assets/illustrations/pizza.jpeg"
+          src="assets/illustrations/pizza.png"
           alt="Hand-drawn pizza illustration"
         >
 
@@ -1894,7 +1851,7 @@ body.index-page .verdict-panel h3{
         </span>
 
         <h3 class="sb-stack-title">
-          SAFE.<br>FLAGGED.<br>UNCLEAR.
+          SAFE.<br>FLAG.<br>BAD.
         </h3>
 
         <p>
@@ -1908,7 +1865,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-stack-image"
-          src="assets/illustrations/charcuterie.jpeg"
+          src="assets/illustrations/charcuterie.png"
           alt="Hand-drawn food board illustration"
         >
 
@@ -2087,7 +2044,6 @@ body.index-page .verdict-panel h3{
         <div
           class="verdict-panel"
           data-panel="maybe"
-          hidden
         >
 
           <div
@@ -2115,7 +2071,6 @@ body.index-page .verdict-panel h3{
         <div
           class="verdict-panel"
           data-panel="no"
-          hidden
         >
 
           <div
@@ -2189,7 +2144,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-swipe-image"
-          src="assets/illustrations/pizza.jpeg"
+          src="assets/illustrations/pizza.png"
           alt="Hand-drawn pizza illustration"
         >
 
@@ -2213,7 +2168,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-swipe-image"
-          src="assets/illustrations/coffee.jpeg"
+          src="assets/illustrations/coffee.png"
           alt="Hand-drawn coffee and croissant illustration"
         >
 
@@ -2237,7 +2192,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-swipe-image"
-          src="assets/illustrations/dinner-table.jpeg"
+          src="assets/illustrations/To-Do List Longer Than My Coffee Break-Photoroom.png"
           alt="Hand-drawn dinner illustration"
         >
 
@@ -2261,7 +2216,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-swipe-image"
-          src="assets/illustrations/charcuterie.jpeg"
+          src="assets/illustrations/charcuterie.png"
           alt="Hand-drawn food board illustration"
         >
 
@@ -2285,7 +2240,7 @@ body.index-page .verdict-panel h3{
 
         <img
           class="sb-swipe-image"
-          src="assets/illustrations/cat-coffee.jpeg"
+          src="assets/illustrations/cat-coffee.png"
           alt="Hand-drawn cat with coffee illustration"
         >
 
@@ -2344,7 +2299,7 @@ body.index-page .verdict-panel h3{
     <figure class="sb-art sb-reveal">
 
       <img
-        src="assets/illustrations/coffee.jpeg"
+        src="assets/illustrations/coffee.png"
         alt="Coffee and croissant line drawing"
       >
 
@@ -2358,7 +2313,7 @@ body.index-page .verdict-panel h3{
     <figure class="sb-art sb-reveal">
 
       <img
-        src="assets/illustrations/cat-coffee.jpeg"
+        src="assets/illustrations/cat-coffee.png"
         alt="Cat with coffee line drawing"
       >
 
@@ -2372,7 +2327,7 @@ body.index-page .verdict-panel h3{
     <figure class="sb-art sb-reveal">
 
       <img
-        src="assets/illustrations/charcuterie.jpeg"
+        src="assets/illustrations/charcuterie.png"
         alt="Food board line drawing"
       >
 
@@ -2386,7 +2341,7 @@ body.index-page .verdict-panel h3{
     <figure class="sb-art sb-reveal">
 
       <img
-        src="assets/illustrations/dinner-table.jpeg"
+        src="assets/illustrations/dinner-table.png"
         alt="Dinner table illustration"
       >
 
@@ -2400,7 +2355,7 @@ body.index-page .verdict-panel h3{
     <figure class="sb-art sb-reveal">
 
       <img
-        src="assets/illustrations/pizza.jpeg"
+        src="assets/illustrations/pizza.png"
         alt="Pizza line drawing"
       >
 
@@ -2414,7 +2369,7 @@ body.index-page .verdict-panel h3{
     <figure class="sb-art sb-reveal">
 
       <img
-        src="assets/illustrations/disco-ball.jpeg"
+        src="assets/illustrations/disco-ball.png"
         alt="Disco ball line drawing"
       >
 
@@ -2723,6 +2678,7 @@ body.index-page .verdict-panel h3{
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 
 <script src="script.js"></script>
+<script src="appy-sprites.js"></script>
 
 
 <!-- =======================================================
@@ -3279,46 +3235,23 @@ document.querySelectorAll(
    STICKY CARD SCALE
    ========================================================= */
 
-if(
-  !reducedMotion &&
-  window.gsap &&
-  window.ScrollTrigger
-){
-
-  const stackCards =
-    document.querySelectorAll(
-      ".sb-stack-card"
-    );
-
-  stackCards.forEach(
-    function(card,index){
-
-      const scale =
-        1 -
-        (stackCards.length - index - 1)
-        * .035;
-
-      gsap.to(
-        card,
-        {
-          scale:Math.max(.87,scale),
-
-          scrollTrigger:{
-            trigger:card,
-            start:"top 13%",
-            end:"bottom 13%",
-            scrub:1,
-            invalidateOnRefresh:true
-          }
-
-        }
-      );
-
+if(!reducedMotion && window.gsap && window.ScrollTrigger){
+  const cards = gsap.utils.toArray(".sb-stack-card");
+  gsap.set(cards.slice(1), {yPercent:115});
+  const tl = gsap.timeline({
+    scrollTrigger:{
+      trigger:"#sb-stack-shell", start:"top 12%",
+      end:"+=" + cards.length * 70 + "%",
+      scrub:1, pin:true, anticipatePin:1, invalidateOnRefresh:true
     }
-  );
-
+  });
+  cards.slice(1).forEach((card,i)=>{
+    tl.to(card,{yPercent:0,ease:"none",duration:1},i);
+    cards.slice(0,i+1).forEach((prev,j)=>{
+      tl.to(prev,{scale:1-(i+1-j)*0.05,y:-(i+1-j)*14,ease:"none",duration:1},i);
+    });
+  });
 }
-
 
 /* =========================================================
    PIPELINE INTERACTION
@@ -3396,107 +3329,8 @@ window.addEventListener(
 updatePipeline();
 
 
-/* =========================================================
-   VERDICT INTERACTION
-   ========================================================= */
-
-const verdictButtons =
-  document.querySelectorAll(
-    ".verdict-menu [data-state]"
-  );
-
-const verdictPanels =
-  document.querySelectorAll(
-    ".verdict-panel[data-panel]"
-  );
-
-
-function activateVerdict(state){
-
-  verdictButtons.forEach(
-    function(button){
-
-      const active =
-        button.dataset.state === state;
-
-      button.classList.toggle(
-        "is-active",
-        active
-      );
-
-      button.setAttribute(
-        "aria-selected",
-        active ? "true" : "false"
-      );
-
-    }
-  );
-
-
-  verdictPanels.forEach(
-    function(panel){
-
-      const active =
-        panel.dataset.panel === state;
-
-      if(active){
-
-        panel.hidden = false;
-
-        if(
-          !reducedMotion &&
-          window.gsap
-        ){
-
-          gsap.fromTo(
-            panel,
-            {
-              opacity:0,
-              y:25,
-              rotate:1
-            },
-            {
-              opacity:1,
-              y:0,
-              rotate:0,
-              duration:.45,
-              ease:"power3.out"
-            }
-          );
-
-        }
-
-      }else{
-
-        panel.hidden = true;
-
-      }
-
-    }
-  );
-
-}
-
-
-verdictButtons.forEach(
-  function(button){
-
-    button.addEventListener(
-      "click",
-      function(){
-
-        activateVerdict(
-          button.dataset.state
-        );
-
-      }
-    );
-
-  }
-);
-
-
-activateVerdict("yes");
+const firstVerdict = document.querySelector('.gooey-btn[data-state="yes"]');
+if(firstVerdict) firstVerdict.click();
 
 
 /* =========================================================

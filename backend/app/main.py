@@ -23,27 +23,31 @@ Run:
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
-import uuid, io, re
+import uuid, io, re, os
 
 from app.api.explain_routes import router as explain_router
+from app.api.nudge_routes import router as nudge_router
+from app.ai.detector import detect_panel
 from app.core.exceptions import (
     LLMUnavailableError,
     llm_unavailable_handler,
     unhandled_exception_handler,
 )
 from app.core import database as db
-from app.core.config import ALLOWED_ORIGINS, OLLAMA_BASE_URL, MIN_OCR_ALNUM_CHARS
+from app.core.auth import router as auth_router, current_user
+from app.core.config import ALLOWED_ORIGINS, ALLOWED_ORIGIN_REGEX, MAX_UPLOAD_BYTES, OLLAMA_BASE_URL, MIN_OCR_ALNUM_CHARS
 from app.core.logging_config import logger, setup_logging
 from app.ai.craving_vae import (
+    rank_craving,
     craving_text_to_vector,
     flagged_item_to_vector,
     rank_swaps_vae,
 )
-
+from app.ai import craving_engine
 
 # ---------------------------------------------------------------
 # Startup / shutdown
@@ -52,7 +56,7 @@ from app.ai.craving_vae import (
 async def lifespan(app: FastAPI):
     setup_logging()
     db.init_db()
-    db.seed_demo_scans_if_empty()
+    feedback.init()
     _check_ollama_reachable()
     yield
 
@@ -92,14 +96,30 @@ app = FastAPI(title="SafeBite API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX or None,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")  # allergy data must not be cached
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
 # Wire in the AI explanation routes (/explain-ingredient, /explain-swap).
 # Without this include_router call, explain_routes.py is fully coded but
 # unreachable at runtime.
+app.include_router(auth_router)
 app.include_router(explain_router)
+app.include_router(nudge_router)
 
 # Register the custom exception handlers so LLM failures return the clean
 # {"error": ..., "message": ...} JSON shape instead of a raw framework 500.
@@ -113,36 +133,9 @@ app.add_exception_handler(Exception, unhandled_exception_handler)
 # that actually needed persistence, and now live in app/core/database.py.
 # ---------------------------------------------------------------
 
-INGREDIENT_KB = {
-    "red40": {
-        "name": "Red 40",
-        "aliases": ["red 40", "fd&c red no. 40", "allura red ac", "e129"],
-        "allergen_tags": [],
-        "plainLanguage": "A synthetic dye made from petroleum, used to make foods look redder than the ingredients actually would on their own.",
-        "whyForYouTemplate": "Flagged because it's a synthetic dye — some people react to it even without a formal allergy.",
-    },
-    "peanut": {
-        "name": "Peanut",
-        "aliases": ["peanut", "peanuts", "groundnut", "arachis oil"],
-        "allergen_tags": ["peanut"],
-        "plainLanguage": "A legume, one of the most common food allergens.",
-        "whyForYouTemplate": "Flagged because peanut is on your allergen profile.",
-    },
-    "milk": {
-        "name": "Milk / Dairy",
-        "aliases": ["milk", "dairy", "whey", "casein", "lactose"],
-        "allergen_tags": ["dairy"],
-        "plainLanguage": "Derived from cow's milk — includes whey and casein even when 'milk' isn't listed directly.",
-        "whyForYouTemplate": "Flagged because dairy is on your allergen profile.",
-    },
-    "natural-flavor": {
-        "name": "Natural Flavor",
-        "aliases": ["natural flavor", "natural flavoring", "natural flavors"],
-        "allergen_tags": [],
-        "plainLanguage": "A catch-all term for flavor compounds from real plant/animal sources — the exact recipe isn't disclosed.",
-        "whyForYouTemplate": "Flagged as 'unclear' because the exact source can't be confirmed from the label alone.",
-    },
-}
+from app.core.allergen_kb import INGREDIENT_KB  # single source of truth (was inline here)
+from app.core import label_analysis, barcode, feedback
+from app.core.label_analysis import compute_verdict  # re-exported so existing imports keep working
 
 
 # ---------------------------------------------------------------
@@ -171,15 +164,6 @@ class ProfileIn(BaseModel):
     allergens: List[str]
 
 
-# ---------------------------------------------------------------
-# PANEL DETECTION — TODO: real YOLO/CNN detector goes here.
-# For now: no-op, assumes the whole uploaded image is the panel.
-# Architected but not yet trained — see the report's honesty note.
-# ---------------------------------------------------------------
-def detect_panel(image_bytes: bytes) -> bytes:
-    # TODO: run your trained detector, crop to the ingredients panel,
-    # return the cropped image bytes. Returning input unchanged for now.
-    return image_bytes
 
 
 # ---------------------------------------------------------------
@@ -189,19 +173,24 @@ def detect_panel(image_bytes: bytes) -> bytes:
 def run_ocr(image_bytes: bytes) -> str:
     try:
         import pytesseract
-        from PIL import Image
+        from PIL import Image, ImageOps
 
         from app.core.config import TESSERACT_CMD
         if TESSERACT_CMD:
             pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
 
-        img = Image.open(io.BytesIO(image_bytes))
-        text = pytesseract.image_to_string(img)
-        return text.lower()
+        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        if img.width < 1500:
+            scale = 1500 / img.width
+            img = img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS)
+
+        candidates = [
+            ImageOps.autocontrast(img.convert("L")),
+            ImageOps.autocontrast(img.split()[1]),
+        ]
+        texts = [pytesseract.image_to_string(c, config="--psm 6") for c in candidates]
+        return max(texts, key=len).lower()
     except Exception as e:
-        # TODO: swap for your trained CNN/CRNN OCR model (Section 9 metrics).
-        # pytesseract is just a real, working placeholder so the pipeline
-        # is testable end-to-end before your custom model is ready.
         logger.warning(f"OCR failed/unavailable: {e}")
         return ""
 
@@ -219,38 +208,7 @@ def run_ocr(image_bytes: bytes) -> str:
 # as the existing ambiguous-ingredient case, so the frontend's
 # 3-state UI (safe/flagged/unclear) doesn't need to change.
 # ---------------------------------------------------------------
-def compute_verdict(ocr_text: str, profile_allergens: List[str]):
-    alnum_chars = re.sub(r"[^a-z0-9]", "", ocr_text)
-    if len(alnum_chars) < MIN_OCR_ALNUM_CHARS:
-        return (
-            "unclear",
-            [],
-            "Couldn't read enough text from this label to check it safely. "
-            "Try a clearer, well-lit photo of the ingredients panel.",
-        )
-
-    flagged = []
-    unclear = False
-
-    for ing_id, ing in INGREDIENT_KB.items():
-        for alias in ing["aliases"]:
-            if re.search(r"\b" + re.escape(alias) + r"\b", ocr_text):
-                is_profile_match = any(tag in profile_allergens for tag in ing["allergen_tags"])
-                is_ambiguous = len(ing["allergen_tags"]) == 0 and ing_id == "natural-flavor"
-                if is_profile_match:
-                    flagged.append({"id": ing_id, "name": ing["name"]})
-                elif is_ambiguous:
-                    unclear = True
-                break
-
-    if flagged:
-        verdict, note = "flagged", None
-    elif unclear:
-        verdict, note = "unclear", "Contains an ingredient whose exact source can't be confirmed from the label alone."
-    else:
-        verdict, note = "safe", None
-
-    return verdict, flagged, note
+# compute_verdict now lives in app/core/label_analysis.py (context-aware).
 
 
 # ---------------------------------------------------------------
@@ -258,12 +216,28 @@ def compute_verdict(ocr_text: str, profile_allergens: List[str]):
 # ---------------------------------------------------------------
 
 @app.post("/api/scan", response_model=ScanResult)
-async def scan_label(file: UploadFile = File(...), product_name: Optional[str] = "Scanned Product"):
+async def scan_label(file: UploadFile = File(...), product_name: Optional[str] = "Scanned Product", barcode_text: Optional[str] = None, user: dict = Depends(current_user)):
     image_bytes = await file.read()
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, f"Image too large (limit {MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
 
-    cropped = detect_panel(image_bytes)          # TODO: real detector
-    ocr_text = run_ocr(cropped)                   # real OCR (pytesseract placeholder)
-    verdict, flagged, note = compute_verdict(ocr_text, db.get_profile()["allergens"])
+    cropped = detect_panel(image_bytes)           # YOLOv8 product detector (falls back to full image)
+    logger.info(
+        "YOLO detector: %s (input %d bytes, output %d bytes)",
+        "fell back to full image" if cropped == image_bytes else "cropped to detected product",
+        len(image_bytes), len(cropped),
+    )
+    ocr_text = run_ocr(cropped)
+    # If the crop lost the text or the ingredients heading, retry on the full image
+    if len(re.sub(r"[^a-z0-9]", "", ocr_text)) < MIN_OCR_ALNUM_CHARS or "ingredient" not in ocr_text:
+        ocr_text = run_ocr(image_bytes)
+    # Barcode cross-check (optional): typed code wins, else try to decode from the photo.
+    code = barcode.normalize(barcode_text) or barcode.decode_barcode(image_bytes)
+    product = barcode.lookup(code) if code else None
+    if product and product_name in (None, "", "Scanned Product"):
+        product_name = product.get("name") or product_name
+    verdict, flagged, note = label_analysis.compute_verdict_with_database(
+        ocr_text, db.get_profile(user["id"])["allergens"], MIN_OCR_ALNUM_CHARS, product)
 
     scan_id = str(uuid.uuid4())[:8]
     scan = {
@@ -274,21 +248,38 @@ async def scan_label(file: UploadFile = File(...), product_name: Optional[str] =
         "flaggedIngredients": flagged,
         "note": note,
     }
-    db.save_scan(scan)
+    db.save_scan(scan, user["id"])
     return scan
 
 
 @app.get("/api/scans", response_model=List[ScanResult])
-def list_scans():
-    return db.list_scans()  # already most-recent-first
+def list_scans(user: dict = Depends(current_user)):
+    return db.list_scans(user["id"])  # already most-recent-first
 
 
 @app.get("/api/scans/{scan_id}", response_model=ScanResult)
-def get_scan(scan_id: str):
-    scan = db.get_scan(scan_id)
+def get_scan(scan_id: str, user: dict = Depends(current_user)):
+    scan = db.get_scan(scan_id, user["id"])
     if not scan:
         raise HTTPException(404, "Scan not found")
     return scan
+
+
+class FeedbackIn(BaseModel):
+    scanId: str
+    kind: str
+    comment: Optional[str] = None
+
+
+@app.post("/api/feedback")
+def post_feedback(body: FeedbackIn, user: dict = Depends(current_user)):
+    if not db.get_scan(body.scanId, user["id"]):
+        raise HTTPException(404, "Scan not found")
+    try:
+        feedback.save(user["id"], body.scanId, body.kind, body.comment)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
 
 
 @app.get("/api/ingredient/{ingredient_id}", response_model=IngredientDetail)
@@ -305,8 +296,8 @@ def get_ingredient(ingredient_id: str):
 
 
 @app.get("/api/swaps/{scan_id}")
-def get_swaps_for_scan(scan_id: str):
-    scan = db.get_scan(scan_id)
+def get_swaps_for_scan(scan_id: str, user: dict = Depends(current_user)):
+    scan = db.get_scan(scan_id, user["id"])
     if not scan:
         raise HTTPException(404, "Scan not found")
     # Build a craving-signature query vector from the flagged ingredient(s)
@@ -314,30 +305,63 @@ def get_swaps_for_scan(scan_id: str):
     # instead of the old tag-overlap heuristic.
     text_source = " ".join([ing["name"] for ing in scan["flaggedIngredients"]] + [scan["productName"]])
     query_vec = flagged_item_to_vector(text_source)
-    return {"query": scan["productName"], "results": rank_swaps_vae(query_vec)}
+    return craving_engine.search(scan["productName"], db.get_profile(user["id"])["allergens"], _prefs(user))
 
 
 @app.get("/api/swaps")
-def search_swaps(q: str):
-    query_vec = craving_text_to_vector(q)
-    return {"query": q, "results": rank_swaps_vae(query_vec)}
+def search_swaps(q: str, user: dict = Depends(current_user)):
+    return craving_engine.search(q, db.get_profile(user["id"])["allergens"], _prefs(user))
 
 
 @app.get("/api/profile")
-def get_profile():
-    return db.get_profile()
+def get_profile(user: dict = Depends(current_user)):
+    return db.get_profile(user["id"])
 
+@app.get("/api/craving/understand")
+def understand_craving(q: str, user: dict = Depends(current_user)):
+    return craving_engine.understand(q)
 
 @app.post("/api/profile")
-def set_profile(profile: ProfileIn):
-    return db.set_profile(profile.allergens)
+def set_profile(profile: ProfileIn, user: dict = Depends(current_user)):
+    return db.set_profile(user["id"], profile.allergens)
 
+class PrefsIn(BaseModel):
+    prefs: dict
+
+    
+def _prefs(user):
+    try:
+        return db.get_prefs(user["id"])
+    except Exception:
+        return {}
+
+
+@app.get("/api/profile/prefs")
+def get_prefs(user: dict = Depends(current_user)):
+    return {"prefs": db.get_prefs(user["id"])}
+
+
+@app.post("/api/profile/prefs")
+def set_prefs(body: PrefsIn, user: dict = Depends(current_user)):
+    db.set_prefs(user["id"], body.prefs)
+    return {"prefs": body.prefs}
 
 @app.get("/")
 def root():
+    if os.getenv("SERVE_FRONTEND") == "1":
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/index.html")
     return {"status": "ok", "service": "safebite-backend"}
 
 
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "safebite-backend"}
+
+# Production: serve the static frontend from this same app (one origin, no CORS needed).
+if os.getenv("SERVE_FRONTEND") == "1":
+    from pathlib import Path as _Path
+    from fastapi.staticfiles import StaticFiles
+    _fe = _Path(__file__).resolve().parents[2] / "frontend"
+    if _fe.exists():
+        app.mount("/", StaticFiles(directory=str(_fe), html=True), name="frontend")
