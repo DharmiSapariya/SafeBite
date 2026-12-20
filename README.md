@@ -676,7 +676,7 @@ Open Food Facts · USDA FoodData Central · FDA FALCPA · FARE · EU FIC Regulat
 
 ### Built by
 
-**Dharmi · Jasmine · Rajasree**
+**Dharmi · Jasmine 
 
 *CSE4006 Deep Learning · VIT-AP University*
 
